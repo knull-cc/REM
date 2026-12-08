@@ -126,50 +126,84 @@ def step_pool(cache, t, h, min_gap, low=None, high=None, block=1):
     return np.arange(lo, max(lo, hi))
 
 
-def nearest(query_key, pool, key_of, k):
-    """K nearest origins in pool by squared Euclidean distance, earlier wins ties."""
+def raw_input_key(cache, s):
+    """Input window without normalisation (keeps the absolute level)."""
+    return cache.z[s - cache.lookback:s].copy()
+
+
+def nearest(query_key, pool, key_of, k, latest=False):
+    """K nearest origins in pool by squared Euclidean distance.
+
+    Ties go to the earlier origin, or to the later one if latest is True.
+    """
     assert len(pool) >= k, "memory smaller than K"
     keys = np.stack([key_of(s) for s in pool])
     distance = ((keys - query_key) ** 2).sum(axis=1)
-    order = np.lexsort((pool, distance))
+    order = np.lexsort((-pool if latest else pool, distance))
     return pool[order[:k]]
+
+
+def future_value(cache, s, t):
+    """The revealed future of origin s, centred on its own input mean."""
+    assert s + cache.horizon <= t, "the whole future of s must be revealed"
+    return cache.z[s:s + cache.horizon] - cache.z[s - cache.lookback:s].mean()
 
 
 def retrieval_correction(cache, t, k, key_of=None, low=None, high=None,
                          rng=None, stepwise=False, min_gap=None, block=1,
-                         value_of=None):
+                         value_of=None, window=0, scaled=True, future=False,
+                         latest=False):
     """Correction d for origin t: scaled mean of K neighbours' residuals.
 
     key_of   callable origin -> key vector (default: input_key).
+    low/high restrict the memory to origins in [low, high).
+    window   if > 0, keep only the newest `window` admissible origins.
     rng      if given, neighbours are drawn uniformly from the pool (control).
     stepwise if True, each lead h uses the pool revealed for that lead
              (see step_pool for min_gap and block).
     value_of callable (origin, t) -> residual to store instead of the raw one,
              e.g. the residual left after another correction.
+    scaled   divide each stored value by its record's input scale and multiply
+             the mean by the query's input scale. False: no rescaling.
+    future   store the neighbours' FUTURES instead of their residuals (the
+             retrieve-the-future baseline). The retrieved future r is moved to
+             the query's level and the correction is d = r - f[t].
+    latest   break distance ties towards the newest origin.
     """
     if key_of is None:
         key_of = lambda s: input_key(cache, s)
     if value_of is None:
         value_of = lambda s, now: residual(cache, s, now)
+    if future:
+        assert not stepwise
+        value_of = (lambda s, now: future_value(cache, s, now)) if scaled else \
+            (lambda s, now: cache.z[s:s + cache.horizon].copy())
     H = cache.horizon
-    sigma_t = scale(cache, t)
+    sigma_t = scale(cache, t) if scaled else 1.0
+    unit = (lambda s: scale(cache, s)) if scaled else (lambda s: 1.0)
 
     def pick(pool):
+        if window:
+            pool = pool[-window:]
         if rng is not None:
             return rng.choice(pool, size=k, replace=False)
-        return nearest(key_of(t), pool, key_of, k)
+        return nearest(key_of(t), pool, key_of, k, latest)
 
     if not stepwise:
         chosen = pick(full_pool(cache, t, low, high))
-        rows = np.stack([value_of(s, t) / scale(cache, s) for s in chosen])
+        rows = np.stack([value_of(s, t) / unit(s) for s in chosen])
         assert np.isfinite(rows).all()
-        return sigma_t * rows.mean(axis=0)
+        d = sigma_t * rows.mean(axis=0)
+        if future:
+            level = cache.z[t - cache.lookback:t].mean() if scaled else 0.0
+            d = d + level - cache.forecast(t)
+        return d
 
     gap = cache.lookback if min_gap is None else min_gap
     d = np.empty(H)
     for h in range(H):
         chosen = pick(step_pool(cache, t, h, gap, low, high, block))
-        values = np.array([value_of(s, t)[h] / scale(cache, s) for s in chosen])
+        values = np.array([value_of(s, t)[h] / unit(s) for s in chosen])
         assert np.isfinite(values).all()
         d[h] = sigma_t * values.mean()
     return d
