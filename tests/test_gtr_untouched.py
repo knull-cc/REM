@@ -11,7 +11,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
-ADDED = {"README.md", ".gitignore", "run_rem.py", "result_rem.txt"}
+ADDED = {"README.md", ".gitignore", "run_rem.py", "run_rem.sh", "result_rem.txt", "result.txt", "nohup.out"}
 ADDED_DIRS = {"rem", "tests", "docs", "legacy", "reports", "scripts/REM", ".git",
               "dataset", "checkpoints", "rem_cache", "rem_results", "results",
               "test_results", "_to_delete"}

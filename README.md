@@ -41,7 +41,7 @@ reports/                实验报告
 # 0. 第一次在一台机器上运行时，先跑测试
 for t in tests/test_*.py; do python $t || break; done
 
-# 1. 阶段一：训练 backbone，缓存预测，只在验证段上做诊断（H=96 和 720）
+# 1. 阶段一：训练 backbone，缓存预测，只在验证段上做诊断（H=96、192、336、720）
 bash scripts/REM/solar_diagnose.sh
 
 # 2. 主结果：验证段选参，测试段报告（H=96、192、336、720）
@@ -50,6 +50,8 @@ bash scripts/REM/solar.sh
 # 3. 消融实验
 bash scripts/REM/solar_ablation.sh
 ```
+
+`bash run_rem.sh` 按这个顺序把四步连起来跑，某一步失败不影响后面的步骤。
 
 三个脚本共用检查点和缓存：某个设定已有检查点就不再训练，已有缓存就不再重算。报告写在 `./rem_results/<设定名>/`，测试结果另外追加到 `result_rem.txt`。
 

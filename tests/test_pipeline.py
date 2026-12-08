@@ -10,15 +10,20 @@ import tempfile
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rem import diagnose, evaluate, pipeline, reference as R  # noqa: E402
+from rem import diagnose, evaluate, pipeline, reference as R, xp as backends  # noqa: E402
 from rem.fast import Variant  # noqa: E402
 from test_fast import backbone, series  # noqa: E402
 
 L, H, V, T = 8, 20, 3, 420
 TRAIN_END, VAL_END = 250, 340
 K_GRID = (2, 4)
-QUIET = dict(backend="numpy", batch=11, log=lambda *a, **k: None)
 BASE = Variant("REM")
+# Every stage is exercised on NumPy and, where installed, on PyTorch as well.
+BACKENDS = ["numpy"] + (["torch"] if backends.torch is not None else [])
+
+
+def quiet(backend):
+    return dict(backend=backend, batch=11, log=lambda *a, **k: None)
 
 
 def write_cache(folder):
@@ -43,6 +48,11 @@ def caches(timeline, f):
 
 
 def test_diagnose_runs_and_matches_reference():
+    for backend in BACKENDS:
+        _diagnose(quiet(backend))
+
+
+def _diagnose(QUIET):
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         timeline, f, info = write_cache(folder)
@@ -68,6 +78,11 @@ def test_diagnose_runs_and_matches_reference():
 def test_selection_never_reads_the_test_split():
     """Overwrite everything after the validation split: the selection file and
     the stage-1 sums must come out byte for byte the same."""
+    for backend in BACKENDS:
+        _selection_is_blind(quiet(backend))
+
+
+def _selection_is_blind(QUIET):
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         timeline, f, info = write_cache(folder)
@@ -94,6 +109,11 @@ def test_selection_never_reads_the_test_split():
 
 def test_reported_test_metrics_match_reference():
     """Recompute several rows of the ablation table with the slow reference."""
+    for backend in BACKENDS:
+        _metrics(quiet(backend))
+
+
+def _metrics(QUIET):
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary)
         timeline, f, info = write_cache(folder)
@@ -154,6 +174,7 @@ def test_reported_test_metrics_match_reference():
 
 
 if __name__ == "__main__":
+    print("backends:", BACKENDS)
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:
         test()
