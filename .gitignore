@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.DS_Store
+cache/
+checkpoints/
+dataset/
+GTR/
+iTransformer/
+*.npy
+*.npz
+*.pth
+*.pt
+*.log
