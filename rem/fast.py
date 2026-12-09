@@ -137,6 +137,11 @@ class VariableState:
             self.keys["input+diagonal"] = xp.cat([self.keys["input"], self.keys["diagonal"]])
         if "oracle" in used_keys:                   # diagnostic ceiling: uses the answer
             self.keys["oracle"] = self.error / self.sigma
+        if xp.name == "numpy":
+            # Single-precision BLAS can round duplicate dot products differently
+            # in its vectorized loop and its tail. Widen the key arithmetic so
+            # identical candidates reach the same float32 score for tie-breaking.
+            self.keys = {name: xp.f64(key) for name, key in self.keys.items()}
         self.norms = {name: (k * k).sum(1) for name, k in self.keys.items()}
 
     def _ridge(self, start, stop, low, lam, refit):
