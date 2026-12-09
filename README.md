@@ -77,7 +77,7 @@ H 不小于 336 时，脚本会跳过官方的 `Exp_Main.test`，因为它把全
 | `--rem_memory` | `all` | 记忆来源：`train`、`val`、`trainval`、`oos`、`all` |
 | `--rem_window` | `0` | 只保留最近 N 条记录，0 表示全部保留 |
 | `--rem_value` | `residual` | 记录里存什么：`residual`、`future`、`post-ridge` |
-| `--rem_scaled` | `1` | 记录与查询之间是否按输入标准差换算 |
+| `--rem_scaled` | `0` | 记录与查询之间是否按输入标准差换算（12 月 9 日起默认关闭，原因见 `docs/EXPERIMENTS.md`） |
 | `--rem_stepwise` | `0` | 是否逐步写入 |
 | `--rem_latest` | `0` | 距离相同时是否取最新的记录 |
 | `--rem_weight` | `closed` | 纠正量的权重：`closed`、`one`、`lead` |
@@ -96,7 +96,7 @@ H 不小于 336 时，脚本会跳过官方的 `Exp_Main.test`，因为它把全
 | 检索 | `random`、`mem-train-random` | 增益是否来自相似性 |
 | key | `key-input`、`key-input-raw`、`key-forecast`、`key-diagonal`、`key-input+diagonal` | 误差取决于什么 |
 | 记录内容 | `value-future` | 检索残差与检索未来的差别 |
-| 尺度 | `unscaled` | 尺度对齐是否必要 |
+| 尺度 | `scaled` 或 `unscaled` | 尺度对齐是否必要 |
 | 写入 | `stepwise` | 逐步写入是否有用（只在 H 大于输入长度时有区别） |
 | 并列取舍 | `tie-latest` | 距离相同时取最早还是最新 |
 | 权重 | `weight-one`、`weight-lead`、`weight-closed` | 闭式权重的作用 |

@@ -40,7 +40,7 @@ def ablation(base, cycle):
       random   retrieval replaced by uniform draws from the same memory
       key-     what two situations are compared on
       value-   what a memory record stores
-      unscaled no rescaling between record and query
+      scaled / unscaled   the rescaling between record and query switched on / off
       stepwise records are used lead by lead as they are revealed (only H > L)
       tie-     which of several equally near records is used
       weight-  how the correction is weighted
@@ -63,7 +63,7 @@ def ablation(base, cycle):
         replace(base, name="key-diagonal", key="diagonal"),
         replace(base, name="key-input+diagonal", key="input+diagonal"),
         replace(base, name="value-future", value="future"),
-        replace(base, name="unscaled", scaled=not base.scaled),
+        replace(base, name="unscaled" if base.scaled else "scaled", scaled=not base.scaled),
         replace(base, name="stepwise", stepwise=not base.stepwise),
         replace(base, name="tie-latest", latest=not base.latest),
         replace(base, name="weight-one", weight="one"),

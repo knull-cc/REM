@@ -124,8 +124,10 @@ parser.add_argument('--rem_window', type=int, default=0,
                     help='keep only the newest N records; 0 keeps everything')
 parser.add_argument('--rem_value', type=str, default='residual',
                     help='what a record stores, options: [residual, future, post-ridge]')
-parser.add_argument('--rem_scaled', type=int, default=1,
-                    help='rescale between record and query by the input std; True 1 False 0')
+parser.add_argument('--rem_scaled', type=int, default=0,
+                    help='rescale between record and query by the input std; True 1 False 0 '
+                         '(off by default: a near-constant input window makes the std tiny and '
+                         'the stored residual huge, see docs/EXPERIMENTS.md)')
 parser.add_argument('--rem_stepwise', type=int, default=0,
                     help='use a record lead by lead as it is revealed; True 1 False 0')
 parser.add_argument('--rem_latest', type=int, default=0,
